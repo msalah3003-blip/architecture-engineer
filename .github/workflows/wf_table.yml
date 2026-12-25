@@ -1,0 +1,53 @@
+# Hand-run tool: table styling in assets/design.css (not in the page). workflow_dispatch only.
+name: table styling
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: repo-writes-${{ github.workflow }}
+  cancel-in-progress: false
+jobs:
+  css:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Append the table rules
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          P = 'assets/design.css'
+          MARK = '/* ---- جداول: نفس ألوان الموقع ---- */'
+          CSS = MARK + """
+          table{border-collapse:collapse;width:100%}
+          table th,table td{border:1px solid var(--line);padding:9px 11px;text-align:right;vertical-align:top}
+          table th{background:rgba(255,255,255,.08);font-weight:700}
+          table caption{text-align:right;color:var(--muted);font-size:14px;padding:6px 0}
+          @media(max-width:640px){table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}}
+          """
+          s = open(P, encoding='utf-8').read()
+          if MARK in s:
+              print('already styled')
+              raise SystemExit(0)
+          open(P, 'a', encoding='utf-8').write('\n' + CSS)
+          print('appended %d rules' % CSS.count('{'))
+          PY
+          grep -c "overflow-x:auto" assets/design.css
+      - name: Commit and push
+        run: |
+          set -uo pipefail
+          git config user.name "news-property"
+          git config user.email "actions@users.noreply.github.com"
+          git add assets/design.css
+          if git diff --cached --quiet; then echo "nothing staged"; exit 0; fi
+          git commit -m "[agent-01MAF4N09QRP0YYR0RX94ECTFT][web] css: table styling on the site's own colours, horizontal scroll on mobile"
+          for i in $(seq 1 10); do
+            git fetch -q origin main
+            if git rebase origin/main >/dev/null 2>&1; then
+              if git push origin HEAD:main; then echo "pushed on attempt $i"; git log -1 --format='%H %s'; exit 0; fi
+            else
+              git rebase --abort >/dev/null 2>&1 || true
+            fi
+            sleep 8
+          done
+          echo "::error::push failed"; exit 1
