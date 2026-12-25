@@ -1,0 +1,51 @@
+# Hand-run tool: give table cells a min width on mobile so the table scrolls instead of squeezing the text.
+name: table cell min width
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: repo-writes-${{ github.workflow }}
+  cancel-in-progress: false
+jobs:
+  css:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Widen the cells on mobile
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          P = 'assets/design.css'
+          s = open(P, encoding='utf-8').read()
+          old = '@media(max-width:640px){table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}}'
+          new = ('@media(max-width:640px){table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}'
+                 'table th,table td{min-width:110px}}')
+          if new in s:
+              print('already widened')
+          elif old in s:
+              open(P, 'w', encoding='utf-8').write(s.replace(old, new, 1))
+              print('min-width added')
+          else:
+              print('::error::media query line not found')
+              raise SystemExit(1)
+          PY
+          grep -o "min-width:110px" assets/design.css
+      - name: Commit and push
+        run: |
+          set -uo pipefail
+          git config user.name "news-property"
+          git config user.email "actions@users.noreply.github.com"
+          git add assets/design.css
+          if git diff --cached --quiet; then echo "nothing staged"; exit 0; fi
+          git commit -m "[agent-01MAF4N09QRP0YYR0RX94ECTFT][web] css: 110px min cell width on mobile so wide tables scroll instead of squeezing"
+          for i in $(seq 1 10); do
+            git fetch -q origin main
+            if git rebase origin/main >/dev/null 2>&1; then
+              if git push origin HEAD:main; then echo "pushed on attempt $i"; git log -1 --format='%H %s'; exit 0; fi
+            else
+              git rebase --abort >/dev/null 2>&1 || true
+            fi
+            sleep 8
+          done
+          echo "::error::push failed"; exit 1
