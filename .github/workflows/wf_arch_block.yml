@@ -1,0 +1,96 @@
+# Hand-run tool: puts the "how to read a building" answer block above «ابدأ من المدخل، مش من اللون»,
+# and gives the sources section a verification date. workflow_dispatch only.
+name: arch answer block
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: repo-writes-${{ github.workflow }}
+  cancel-in-progress: false
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Insert the answer above the first section
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          P = 'ISv5jZnP5g0.html'
+          BLOCK = """
+          <h2>إزاي تقرا مبنى؟ الإجابة المختصرة</h2>
+
+          <p>قراءة المبنى مش ذوق، هي أربع خطوات بالترتيب. <b>الأولى: المدخل.</b> بص على المدخل قبل أي حاجة: فين، وكبير قد إيه، وعليه سلالم ولا لأ. المدخل الواضح في نص الواجهة بيقول إن المبنى بيستقبل الزائر، والمدخل الجانبي بيقول إنه بيشتغل بالمواعيد أو بالحجز. <b>التانية: الحركة.</b> تتبّع بعينك الناس داخلة فين ورايحة فين. لو عرفت الطريق من غير ما تسأل، فيه قرار معماري واعي، ولو ضعت، فيه قرار تاني. <b>التالتة: العناصر.</b> سمّي اللي شايفه: الخط، والمسطح، والكتلة، والفتحة، والمادة، والضوء. التسمية هي اللي بتحوّل «حلو» و«وحش» لكلام تقدر تقارن بيه. <b>الرابعة: الإنشاء.</b> شوف المبنى بيوري إزاي اتبنى ولا بيخفيه: الأعمدة باينة ولا مغطاة، والبلاطات ظاهرة عند الحواف ولا لأ.</p>
+
+          <p>وبعد الأربعة دول، فيه سؤال واحد بيختصر كل حاجة: <b>المبنى ده عايز مني إيه؟</b> عايز أدخل بسرعة وأمشي، ولا أقف وأتأمل، ولا أحس إني صغير؟ الإجابة على السؤال ده هي قراءة المبنى. ولو لقيت مبنى بيطلب منك حاجتين متناقضتين في نفس الوقت، فده مش عيب في عينك، ده قرار تصميمي مضطرب أو مبنى اتبنى على مراحل.</p>
+
+          <h2>الأسئلة الخمسة اللي تقرا بيها أي واجهة</h2>
+
+          <table border="1" cellpadding="6" cellspacing="0">
+          <thead><tr><th>السؤال</th><th>تبص على إيه</th><th>إيه اللي بيقولك</th></tr></thead>
+          <tbody>
+          <tr><td>المبنى عايز مين يدخل؟</td><td>المدخل: مكانه، حجمه، الدرج اللي قبله</td><td>مدخل في النص = استقبال. مدخل مخفي في جنب = حجز أو مواعيد. درج عالي = ترتيب هرمي</td></tr>
+          <tr><td>أنا عارف رايح فين؟</td><td>مسار الحركة من الباب للجوّه</td><td>مسار واضح = راحة. مسار متاهة = ضياع مقصود أو إهمال في التوزيع</td></tr>
+          <tr><td>الواجهة متقسمة إزاي؟</td><td>الفتحات: عددها، مقاساتها، المسافة بينها</td><td>واجهة ١٢ متر فيها ٤ فتحات متساوية = إيقاع منتظم، كل فتحة ٣ متر</td></tr>
+          <tr><td>المبنى بيوري إنشائه؟</td><td>الأعمدة، البلاطات، فواصل المواد</td><td>إنشاء ظاهر = فلسفة «المبنى يقول الحقيقة». إنشاء مخفي بزخرفة = فلسفة تانية</td></tr>
+          <tr><td>المقاسات بتعاملني إزاي؟</td><td>الباب بالنسبة لكتفك، الدرابزين بالنسبة لإيدك</td><td>مقاسات محترمة = مبنى مريح. مقاسات مكبّرة = فخامة أو قسوة</td></tr>
+          </tbody>
+          </table>
+          """
+          DATED = ("<p>الخطوات دي مبنية على مصادر مفتوحة اتأكدت منها يوم 25 ديسمبر 2026: فصل «<a href=\"https://openoregon.pressbooks.pub/art101/chapter/elements-of-architecture/\">Elements of Architecture</a>» من كتاب Art 101 المفتوح في جامعة أوريجون بيشرح العناصر البصرية وتطبيقها على مباني حقيقية، ومقال «<a href=\"https://commonedge.org/how-an-architect-reads-a-building-non-architects-edition/\">How an Architect Reads a Building</a>» بيشرح طريقة القراءة لغير المعماريين، وصفحة «<a href=\"https://www.architecture.com/explore-architecture\">Explore Architecture</a>» من المعهد الملكي للمعماريين البريطانيين (RIBA) بتدي مدخل عام للعمارة. وفيه كمان مادة مبادئ التكوين المعماري من جامعة مدينة نيويورك ومنهج التحليل الشكلي من مركز العمارة الدنماركي، ولينك الاتنين في آخر المقالة.</p>")
+          SITE = ('<p>ولو عايز تشوف باقي شغلنا على المواقع والقنوات، ده '
+                  '<a href="https://msalah3003-blip.github.io/ala-ras-kol-daqiqa/">الموقع الرئيسي</a>.</p>')
+
+          s = open(P, encoding='utf-8').read()
+          if 'الإجابة المختصرة' in s:
+              print('already inserted')
+              raise SystemExit(0)
+
+          # ١) البلوك فوق أول قسم مباشرة — h3 عشان يبقى زي باقي أقسام الصفحة
+          body = BLOCK.strip().replace('<h2>', '<h3>').replace('</h2>', '</h3>')
+          anchor = '<h3>ابدأ من المدخل، مش من اللون</h3>'
+          if s.count(anchor) != 1:
+              print('::error::anchor count %d' % s.count(anchor))
+              raise SystemExit(1)
+          s = s.replace(anchor, body + '\n\n' + anchor, 1)
+
+          # ٢) قسم المصادر: عنوان بتاريخ تحقق + جملة التحقق فوق سطر اللينكات الموجود
+          head = '<h3>المصادر</h3>'
+          if s.count(head) != 1:
+              print('::error::sources head count %d' % s.count(head))
+              raise SystemExit(1)
+          s = s.replace(head, '<h3>المصادر وتاريخ التحقق</h3>\n' + DATED, 1)
+
+          # ٣) لينك الموقع الرئيسي في آخر المقالة، بعد سطر المصادر
+          m = re.search(r'<h3>المصادر وتاريخ التحقق</h3>\s*<p>.*?</p>\s*<p>.*?</p>', s, re.S)
+          if not m:
+              print('::error::sources paragraph not found')
+              raise SystemExit(1)
+          s = s[:m.end()] + '\n' + SITE + s[m.end():]
+
+          open(P, 'w', encoding='utf-8').write(s)
+          print('inserted: answer %s · table %s · dated %s · site link %s'
+                % ('الإجابة المختصرة' in s, s.count('<table'), 'ديسمبر 2026' in s,
+                   'ala-ras-kol-daqiqa' in s))
+          PY
+          echo "h3 sections now: $(grep -c '<h3>' ISv5jZnP5g0.html)"
+      - name: Commit and push
+        run: |
+          set -uo pipefail
+          git config user.name "news-property"
+          git config user.email "actions@users.noreply.github.com"
+          git add ISv5jZnP5g0.html
+          if git diff --cached --quiet; then echo "nothing staged"; exit 0; fi
+          git commit -m "[agent-01MAF4N09QRP0YYR0RX94ECTFT][web] arch: the answer block above the first section, sources with a verification date"
+          for i in $(seq 1 10); do
+            git fetch -q origin main
+            if git rebase origin/main >/dev/null 2>&1; then
+              if git push origin HEAD:main; then echo "pushed on attempt $i"; git log -1 --format='%H %s'; exit 0; fi
+            else
+              git rebase --abort >/dev/null 2>&1 || true
+            fi
+            sleep 8
+          done
+          echo "::error::push failed"; exit 1
