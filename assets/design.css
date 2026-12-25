@@ -156,4 +156,4 @@ table{border-collapse:collapse;width:100%}
 table th,table td{border:1px solid var(--line);padding:9px 11px;text-align:right;vertical-align:top}
 table th{background:rgba(255,255,255,.08);font-weight:700}
 table caption{text-align:right;color:var(--muted);font-size:14px;padding:6px 0}
-@media(max-width:640px){table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}}
+@media(max-width:640px){table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}table th,table td{min-width:110px}}
